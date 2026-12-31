@@ -4,6 +4,7 @@
 // (src/renderer/window/window_keys.ts) which action the key takes, records the key, and runs the
 // action.
 
+import { flushSync } from "react-dom";
 import { COMMANDS } from "../../shared/commands";
 import { stream } from "../app/state/stream";
 import { toggleToolOutputMode } from "../display_settings/tool_output_mode";
@@ -15,7 +16,7 @@ import { splitGroup } from "../editor/tabs";
 import { openSearch } from "../editor/WorkspaceSearch";
 import { emit as emitSignal } from "../instrumentation/signal_emitter";
 import { closeMenu, menuKey, menuOpen } from "../surface/context_menu";
-import { closeFind, find, toggleFind } from "../surface/find";
+import { closeFind, find, openFind } from "../surface/find";
 import {
   setRevealRate,
   setRevealRateThinking,
@@ -208,15 +209,22 @@ function unfold(paneId: number, column: "left" | "right"): void {
     foldColumn(column, false, EditorColumnFoldedCause.KEY, paneId);
 }
 
+function selectFindBox(name: "query" | "replace" | "transcript"): void {
+  const box = document.querySelector<HTMLInputElement>(`[data-find-input="${name}"]`);
+  box?.focus();
+  box?.select();
+}
+
 function openEditorFind(paneId: number, field: "query" | "replace"): void {
   unfold(paneId, "right");
   const editor = editorFor(paneId);
   editor.set({ findFocus: editor.getSnapshot().findFocus + 1 });
-  requestAnimationFrame(() => {
-    const box = document.querySelector<HTMLInputElement>(`[data-find-input="${field}"]`);
-    box?.focus();
-    box?.select();
-  });
+  requestAnimationFrame(() => selectFindBox(field));
+}
+
+function openTranscriptFind(): void {
+  flushSync(openFind);
+  selectFindBox("transcript");
 }
 
 function openTreeFind(paneId: number): void {
@@ -257,7 +265,7 @@ export class KeyActions {
     "toggle-assays": () => this.parts.viewChanges.togglePage(Surface.Assay, ViewChangedCause.KEY),
     "toggle-tools": () => void toggleToolOutputMode(ToolOutputModeSetCause.KEY),
     "toggle-thinking": () => toggleThinkingOpen(),
-    "toggle-find": () => toggleFind(),
+    "toggle-find": () => openTranscriptFind(),
     settings: () => openSettings(),
     split: ({ dir }) => this.parts.paneGrid.split(dir),
     "editor-split": ({ dir }, { name }) =>

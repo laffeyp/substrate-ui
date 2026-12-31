@@ -157,6 +157,16 @@ export class RowIndex {
     return this.heights.prefix(this.rows.length);
   }
 
+  heightAbove(index: number): number {
+    return this.heights.prefix(index);
+  }
+
+  drawnAt(row: TranscriptRow): number {
+    if (!isToolResultRow(row)) return this.rows.indexOf(row);
+    const key = keyForRow(row);
+    return this.rows.findIndex((drawn) => keyForRow(drawn) === key);
+  }
+
   takeFolded(source: readonly TranscriptRow[]): TranscriptRow[] {
     if (source !== this.foldedSource || source.length < this.foldedRead) {
       this.foldedSource = source;

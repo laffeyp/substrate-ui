@@ -34,7 +34,7 @@ async function countIn(win: Page, word: string): Promise<number> {
 async function shown(win: Page, query: string): Promise<string> {
   const box = win.locator('input[placeholder="find in transcript"]').first();
   await box.fill(query);
-  const line = win.locator("text=/matching lines · scope: transcript/").first();
+  const line = win.locator("text=/^\\d+ of \\d+$/").first();
   await line.waitFor({ state: "visible", timeout: 5_000 });
   return (await line.textContent())?.trim() ?? "";
 }
@@ -64,12 +64,12 @@ async function main(): Promise<void> {
     const want = await countIn(win, WORD);
     if (want < 1) throw new Error(`the transcript holds no row with ${WORD}`);
     const hit = await shown(win, WORD);
-    if (hit !== `${want} matching lines · scope: transcript`)
+    if (hit !== `1 of ${want}`)
       throw new Error(
         `for ${WORD} the bar reads ${JSON.stringify(hit)}; the transcript has ${want}`,
       );
     const miss = await shown(win, "zzznotthere");
-    if (miss !== "0 matching lines · scope: transcript")
+    if (miss !== "0 of 0")
       throw new Error(`for a missing word the bar reads ${JSON.stringify(miss)}`);
 
     await win.keyboard.press("Meta+m");

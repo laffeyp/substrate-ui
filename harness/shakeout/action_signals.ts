@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Peter Laffey
 // The user actions v0.24 gave tags (P-0.24-ACTIONS, sprint 385), driven as a user does and read
 // from window-1.jsonl after the app closes. After one deterministic turn in pane 1:
-//   find:    ⌘F, type "ab", Escape, ⌘F, ⌘F           FIND_OPENED, FIND_QUERY_CHANGED 1 and 2,
-//                                                     FIND_CLOSED escape, FIND_OPENED, FIND_CLOSED
-//                                                     toggle
+//   find:    ⌘F, type "ab", Escape, ⌘F, ⌘F,          FIND_OPENED, FIND_QUERY_CHANGED 1 and 2,
+//            Escape                                   FIND_CLOSED escape, FIND_OPENED once (⌘F on
+//                                                     an open find closes nothing), FIND_CLOSED
+//                                                     escape
 //   cards:   model chip, workspace chip, Escape,      TOP_BAR_CARD_SET model open; model closed
 //            model chip, a click outside              other_card and workspace open; workspace
 //            closed
@@ -118,7 +119,7 @@ async function main(): Promise<void> {
             ["FIND_QUERY_CHANGED", { length: 2 }],
             ["FIND_CLOSED", { cause: "escape" }],
             ["FIND_OPENED", { scope: "transcript" }],
-            ["FIND_CLOSED", { cause: "toggle" }],
+            ["FIND_CLOSED", { cause: "escape" }],
           ]),
         `find (${JSON.stringify(findRecs)})`,
       );
@@ -133,6 +134,8 @@ async function main(): Promise<void> {
     await win.keyboard.press("Meta+f");
     await settled(win);
     await win.keyboard.press("Meta+f");
+    await settled(win);
+    await win.keyboard.press("Escape");
     await settled(win);
 
     await step((all) => {

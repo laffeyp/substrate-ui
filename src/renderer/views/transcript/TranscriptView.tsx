@@ -9,17 +9,24 @@
 //
 // Sprint 529: the transcript is windowed — only rows near the viewport have DOM nodes;
 // distant rows are replaced by spacer divs whose heights come from a measurement cache.
+//
+// Sprint 745: with find open on the transcript, the focused pane marks every matching line (a tool
+// result's is its call's card), the current one more strongly, and centres it on each step of find
+// and each new query.
 
 import * as React from "react";
 import { usePaneView } from "../../surface/use_pane_view";
-import { Row } from "./TranscriptRow";
+import { Row, type FindMark } from "./TranscriptRow";
 import { useScrollAnchor } from "./use_scroll_anchor";
 import { RowIndex, keyForRow, type VisibleRange } from "./transcript_row_index";
 import { liveTailOf, meteredRows, useTailReveal } from "./text_reveal";
 import { emit as emitSignal } from "../../instrumentation/signal_emitter";
+import { isToolResultRow } from "../../controller";
 import type { PaneView, TranscriptRow } from "../../controller";
 import { Signal, TranscriptRowSkippedReason } from "../../vocabulary/signals.gen";
 import { STICK_PX } from "../scroll_follow";
+import { currentIndex, find, findQuery, matchingLines } from "../../surface/find";
+import { chrome } from "../../app/state/chrome";
 
 interface TranscriptViewProps {
   paneId: number;
@@ -52,6 +59,43 @@ function getHeightCache(key: string): Map<string, number> {
   return m;
 }
 const viewportByKey = new Map<string, { scrollTop: number; clientHeight: number }>();
+
+const followFind = (listener: () => void) => find.subscribe(listener);
+const findState = () => find.getSnapshot();
+const followChrome = (listener: () => void) => chrome.subscribe(listener);
+const chromeState = () => chrome.getSnapshot();
+
+function useFindMarks(
+  paneId: number,
+  snapshot: PaneView,
+  rowIndex: RowIndex,
+  centre: (seq: number, above: number) => void,
+): (row: TranscriptRow) => FindMark | undefined {
+  const { scope, current, steps } = React.useSyncExternalStore(followFind, findState);
+  const { focusedPane } = React.useSyncExternalStore(followChrome, chromeState);
+  const query = scope === "transcript" && focusedPane === paneId ? findQuery() : "";
+  const { lines, rows, resultKeys } = React.useMemo(() => {
+    const found = matchingLines(snapshot.transcript, query);
+    return {
+      lines: found,
+      rows: new Set(found),
+      resultKeys: new Set(found.filter(isToolResultRow).map(keyForRow)),
+    };
+  }, [snapshot, query]);
+  const line = lines[currentIndex(current, lines.length)];
+  const at = line ? rowIndex.drawnAt(line) : -1;
+  const row = rowIndex.rows[at];
+  const seenStep = React.useRef(steps);
+  React.useLayoutEffect(() => {
+    if (seenStep.current === steps) return;
+    seenStep.current = steps;
+    if (row) centre(row.seq, rowIndex.heightAbove(at));
+  }, [steps, row, at, rowIndex, centre]);
+  return (drawn) => {
+    if (drawn === row) return "current";
+    return rows.has(drawn) || resultKeys.has(keyForRow(drawn)) ? "match" : undefined;
+  };
+}
 
 function pinToLastRow(range: VisibleRange, rowCount: number): void {
   if (range.endIndex >= rowCount - 1) return;
@@ -105,7 +149,7 @@ function drawnKeys(rows: readonly TranscriptRow[], first: number): DrawnKeys {
 
 export function TranscriptView(props: TranscriptViewProps): React.ReactElement | null {
   const snapshot = usePaneView(props.paneId);
-  const { registerRow, attachTo, scrollerRef } = useScrollAnchor(
+  const { registerRow, attachTo, scrollerRef, centre } = useScrollAnchor(
     `${props.view}:${props.paneId}`,
     props.paneId,
   );
@@ -115,6 +159,7 @@ export function TranscriptView(props: TranscriptViewProps): React.ReactElement |
   const rowIndex = rowIndexFor(snapshot.transcript, cacheKey, heightCache.current);
   rowIndex.sync(snapshot.transcript);
   const rows: TranscriptRow[] = rowIndex.rows;
+  const findMarkOf = useFindMarks(props.paneId, snapshot, rowIndex, centre);
   const foldedRef = React.useRef<Set<number>>(new Set());
   React.useEffect(() => {
     let count = 0;
@@ -268,6 +313,7 @@ export function TranscriptView(props: TranscriptViewProps): React.ReactElement |
             paneId={props.paneId}
             sessionId={snapshot.sessionId}
             shown={shownBySeq.get(row.seq)}
+            findMark={findMarkOf(row)}
           />
         );
       })}

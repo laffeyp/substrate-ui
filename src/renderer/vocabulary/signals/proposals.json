@@ -1928,6 +1928,26 @@
       "rationale": "The note named a command only, and the emit site a file and function that no longer hold the send.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-30, sprint 743; grounds: project \u2014 card 743; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.91-FIND_STEPPED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "FIND_STEPPED {direction, index, total}: the transcript's find moved to the next or previous matching line",
+      "source": "PLAN-2026-12-30-menus-and-keys-r2.md MK7; card 745; the Architect, 2026-12-30: \"It tells you there's X matching lines, but then it doesn't \u2026 take you to them.\"",
+      "rationale": "A step is a user action, and every user action has a tag (P-0.24-ACTIONS).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 745; grounds: project \u2014 card 745; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.91-FIND-OPEN-CLOSE-NOTES",
+      "kind": "PAYLOAD_FIELD_PROPOSED",
+      "layer": 2,
+      "element": "FIND_CLOSED's note says \u2318F no longer closes find and cause toggle is no longer written; FIND_OPENED's and FIND_CLOSED's emit_site name src/renderer/surface/find.ts",
+      "source": "card 745: \u2318F and Edit \u25b8 Find focus the find box with its text selected",
+      "rationale": "The note named a way to close that the app no longer has, and the emit sites a file the tree no longer holds.",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 745; grounds: project \u2014 card 745; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 the app's own find in file, where \u2318F refocuses and Escape leaves"
     }
   ]
 }

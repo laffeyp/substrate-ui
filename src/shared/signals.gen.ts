@@ -5,7 +5,7 @@
 // Regenerate: python3 scripts/generate/gen_signals.py.
 // tests/scripts/test_signals_generated.py fails when stale.
 
-export const VOCAB_VERSION = "0.90";
+export const VOCAB_VERSION = "0.91";
 
 /** Each temporal rule's window in ms, by its id in temporal_invariants. */
 export const TEMPORAL_WITHIN_MS = { T1: 5000, T2: 15000, T3: 45000, T4: 1000, T5: 10000, T6: 10000 } as const;
@@ -124,6 +124,7 @@ export enum Signal {
   FIND_CLOSED = "FIND_CLOSED",
   FIND_QUERY_CHANGED = "FIND_QUERY_CHANGED",
   FIND_SCOPE_SET = "FIND_SCOPE_SET",
+  FIND_STEPPED = "FIND_STEPPED",
   TOP_BAR_CARD_SET = "TOP_BAR_CARD_SET",
   TOOL_CARD_TOGGLED = "TOOL_CARD_TOGGLED",
   TOOL_OUTPUT_MODE_SET = "TOOL_OUTPUT_MODE_SET",
@@ -629,6 +630,11 @@ export enum FindScopeSetScope {
   STREAM = "stream",
 }
 
+export enum FindSteppedDirection {
+  NEXT = "next",
+  PREVIOUS = "previous",
+}
+
 export enum TopBarCardSetCard {
   MODEL = "model",
   WORKSPACE = "workspace",
@@ -1125,6 +1131,7 @@ export interface SignalPayloads {
   [Signal.FIND_CLOSED]: { cause: FindClosedCause };
   [Signal.FIND_QUERY_CHANGED]: { length: number };
   [Signal.FIND_SCOPE_SET]: { scope: FindScopeSetScope };
+  [Signal.FIND_STEPPED]: { direction: FindSteppedDirection; index: number; total: number };
   [Signal.TOP_BAR_CARD_SET]: { card: TopBarCardSetCard; open: boolean; cause: TopBarCardSetCause };
   [Signal.TOOL_CARD_TOGGLED]: { pane_id: number; session_id: string | null; seq: number | null; open: boolean };
   [Signal.TOOL_OUTPUT_MODE_SET]: { mode: ToolOutputModeSetMode; cause: ToolOutputModeSetCause };

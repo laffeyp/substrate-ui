@@ -7,7 +7,7 @@ tests/scripts/test_signals_generated.py fails when stale."""
 
 from enum import StrEnum
 
-VOCAB_VERSION = "0.90"
+VOCAB_VERSION = "0.91"
 
 
 class Signal(StrEnum):
@@ -124,6 +124,7 @@ class Signal(StrEnum):
     FIND_CLOSED = "FIND_CLOSED"
     FIND_QUERY_CHANGED = "FIND_QUERY_CHANGED"
     FIND_SCOPE_SET = "FIND_SCOPE_SET"
+    FIND_STEPPED = "FIND_STEPPED"
     TOP_BAR_CARD_SET = "TOP_BAR_CARD_SET"
     TOOL_CARD_TOGGLED = "TOOL_CARD_TOGGLED"
     TOOL_OUTPUT_MODE_SET = "TOOL_OUTPUT_MODE_SET"
@@ -627,6 +628,11 @@ class FindClosedCause(StrEnum):
 class FindScopeSetScope(StrEnum):
     TRANSCRIPT = "transcript"
     STREAM = "stream"
+
+
+class FindSteppedDirection(StrEnum):
+    NEXT = "next"
+    PREVIOUS = "previous"
 
 
 class TopBarCardSetCard(StrEnum):

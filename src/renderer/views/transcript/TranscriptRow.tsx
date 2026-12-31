@@ -34,7 +34,15 @@ export interface RowProps {
   paneId?: number;
   sessionId?: string | null;
   shown?: number;
+  findMark?: FindMark;
 }
+
+export type FindMark = "match" | "current";
+
+const FIND_MARK_COLOURS: Record<FindMark, string> = {
+  match: "rgba(130,165,200,.22)",
+  current: "rgba(130,165,200,.5)",
+};
 
 interface Style {
   glyph: string;
@@ -97,6 +105,7 @@ const RowInner: React.FC<RowProps> = ({
   paneId,
   sessionId,
   shown,
+  findMark,
 }) => {
   const style = styleFor(row);
   const text = row.text ?? "";
@@ -125,12 +134,14 @@ const RowInner: React.FC<RowProps> = ({
     <div
       ref={refCb}
       data-revealing={revealed.length < text.length ? "1" : undefined}
+      data-find-line={findMark}
       style={{
         marginTop: style.marginTop,
         color: style.textColor,
         whiteSpace: "normal",
         maxWidth: 840,
         overflowWrap: "anywhere",
+        ...(findMark ? { backgroundColor: FIND_MARK_COLOURS[findMark], borderRadius: 2 } : {}),
         ...(shown === 0 ? { display: "none" } : {}),
       }}
     >

@@ -13,6 +13,11 @@
 //               while the card opens or closes, as far as the content allows. A close goes back to
 //               the bottom if the view was following, or if it leaves the view there.
 //
+// A step or a new query of find (sprint 745) is the person's move too: `centre` puts the row in
+// the middle of the view and holds it there as the row being read, following again only if that
+// is the bottom. A row the windowing has not mounted is first scrolled near, by the height above
+// it.
+//
 // Scrolling back to the bottom resumes following. The mode and position are saved per pane per
 // view (`key`), so switching between the panes view and meta, which draw separate transcripts,
 // comes back to the same place.
@@ -43,6 +48,7 @@ export interface ScrollAnchor {
   registerRow: (seq: number, element: HTMLElement | null) => void;
   attachTo: (mount: HTMLElement | null) => void;
   scrollerRef: { readonly current: HTMLElement | null };
+  centre: (seq: number, above: number) => void;
 }
 
 import { STICK_PX } from "../scroll_follow";
@@ -77,6 +83,8 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
   const pinRef = useRef<{ el: HTMLElement; offset: number; closing: boolean } | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const seenTopRef = useRef<number | null>(null);
+  const mountPoint = useRef<HTMLElement | null>(null);
+  const isCentring = useRef<boolean>(false);
   const inputRef = useRef<{ at: number; held: boolean; scrolledHeld: boolean }>({
     at: Number.NEGATIVE_INFINITY,
     held: false,
@@ -173,6 +181,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
       if (input.held && seen !== null && scroller.scrollTop !== seen)
         wheeledUpRef.current = scroller.scrollTop < seen;
       pinRef.current = null;
+      isCentring.current = false;
       const following =
         scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX &&
         !wheeledUpRef.current;
@@ -210,12 +219,43 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     if (anchorSeqRef.current === null) return;
     const anchor = rowRefs.current.get(anchorSeqRef.current);
     if (!anchor) return;
+    if (isCentring.current)
+      anchorOffsetRef.current = (scroller.clientHeight - anchor.getBoundingClientRect().height) / 2;
     const delta =
       anchor.getBoundingClientRect().top -
       scroller.getBoundingClientRect().top -
       anchorOffsetRef.current;
     if (delta !== 0) write(scroller, scroller.scrollTop + delta);
-  }, [write, readUserScroll, inputArmed]);
+    if (!isCentring.current) return;
+    isCentring.current = false;
+    anchorOffsetRef.current =
+      anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const following =
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= STICK_PX;
+    followingRef.current = following;
+    wheeledUpRef.current = !following;
+    savedByKey.set(key, { scrollTop: scroller.scrollTop, following });
+    report(TranscriptScrolledCause.USER);
+  }, [key, write, readUserScroll, inputArmed, report]);
+
+  const centre = useCallback(
+    (seq: number, above: number) => {
+      const scroller = scrollerRef.current;
+      const mount = mountPoint.current;
+      if (!scroller || !mount || scroller.clientHeight === 0) return;
+      pinRef.current = null;
+      followingRef.current = false;
+      wheeledUpRef.current = true;
+      anchorSeqRef.current = seq;
+      isCentring.current = true;
+      if (!rowRefs.current.has(seq)) {
+        const mountTop = mount.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+        write(scroller, scroller.scrollTop + mountTop + above - scroller.clientHeight / 2);
+      }
+      place();
+    },
+    [write, place],
+  );
 
   const settle = useCallback(
     (cause: ScrollCause) => {
@@ -254,6 +294,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
         cleanupRef.current = null;
       }
       scrollerRef.current = null;
+      mountPoint.current = mount;
       if (!mount) return;
       const scroller = findScroller(mount);
       if (!scroller) return;
@@ -305,6 +346,7 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
         const summary = (event.target as HTMLElement | null)?.closest?.("summary");
         if (!summary || !mount.contains(summary)) return;
         const closing = summary.closest("details")?.open === true;
+        isCentring.current = false;
         pinRef.current =
           closing && followingRef.current
             ? null
@@ -364,5 +406,5 @@ export function useScrollAnchor(key: string, paneId: number): ScrollAnchor {
     else rowRefs.current.delete(seq);
   }, []);
 
-  return { registerRow, attachTo, scrollerRef };
+  return { registerRow, attachTo, scrollerRef, centre };
 }

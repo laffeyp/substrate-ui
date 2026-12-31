@@ -3609,9 +3609,6 @@
     }
   },
   "src/renderer/surface/FindBar.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 9
     },
@@ -3658,7 +3655,7 @@
   },
   "src/renderer/surface/find.ts": {
     "id-length": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/surface/input/InputBar.tsx": {

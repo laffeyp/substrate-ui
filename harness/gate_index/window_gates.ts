@@ -255,6 +255,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "find_steps",
+    path: "harness/shakeout/find_steps.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "dialogs",
     path: "harness/shakeout/dialogs.ts",
     kind: "gate",
