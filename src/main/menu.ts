@@ -10,9 +10,13 @@
 // renderer's handler for the same press.
 
 import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
+import { COMMANDS } from "../shared/commands";
 import type { MenuCommand } from "../shared/menu_commands";
 
 type Sent = (command: MenuCommand, win: BrowserWindow) => void;
+
+const titleOf = (id: string): string | undefined =>
+  COMMANDS.find((command) => command.id === id)?.title;
 
 function buildTemplate(
   getWin: () => BrowserWindow | null,
@@ -34,7 +38,7 @@ function buildTemplate(
       { type: "separator" },
       {
         id: "menu-settings",
-        label: "Settings…",
+        label: titleOf("settings"),
         click: () => send(getWin(), "settings"),
       },
       { type: "separator" },
@@ -54,32 +58,32 @@ function buildTemplate(
       submenu: [
         {
           id: "menu-new-window",
-          label: "New Window",
+          label: titleOf("new-window"),
           accelerator: "CmdOrCtrl+N",
           click: () => newWindow(),
         },
         {
           id: "menu-open-record",
-          label: "Open Record…",
+          label: titleOf("open"),
           accelerator: "CmdOrCtrl+O",
           click: () => send(getWin(), "open"),
         },
         {
           id: "menu-save",
-          label: "Save",
+          label: titleOf("save"),
           accelerator: "CmdOrCtrl+S",
           click: () => send(getWin(), "save"),
         },
         { type: "separator" },
         {
           id: "menu-close-pane",
-          label: "Close Pane",
+          label: titleOf("close-pane"),
           accelerator: "CmdOrCtrl+W",
           click: () => send(getWin(), "close-pane"),
         },
         {
           id: "menu-close-window",
-          label: "Close Window",
+          label: titleOf("close-window"),
           accelerator: "CmdOrCtrl+Shift+W",
           click: () => {
             const win = getWin();
@@ -93,13 +97,13 @@ function buildTemplate(
       submenu: [
         {
           id: "menu-undo",
-          label: "Undo",
+          label: titleOf("undo"),
           accelerator: "CmdOrCtrl+Z",
           click: () => send(getWin(), "undo"),
         },
         {
           id: "menu-redo",
-          label: "Redo",
+          label: titleOf("redo"),
           accelerator: "Shift+CmdOrCtrl+Z",
           click: () => send(getWin(), "redo"),
         },
@@ -129,26 +133,34 @@ function buildTemplate(
       submenu: [
         {
           id: "menu-toggle-meta",
-          label: "Meta",
+          label: titleOf("toggle-meta"),
           click: () => send(getWin(), "toggle-meta"),
         },
         {
           id: "menu-toggle-assays",
-          label: "Assays",
+          label: titleOf("toggle-assays"),
           click: () => send(getWin(), "toggle-assays"),
         },
         {
           id: "menu-toggle-editor",
-          label: "Editor",
+          label: titleOf("toggle-editor"),
           click: () => send(getWin(), "toggle-editor"),
         },
         {
           id: "menu-editor-dock",
-          label: "Dock Terminal Right",
+          label: titleOf("editor-dock"),
           click: () => send(getWin(), "editor-dock"),
         },
-        { id: "menu-editor-swap", label: "Swap Sides", click: () => send(getWin(), "editor-swap") },
-        { id: "menu-editor-focus", label: "Focus", click: () => send(getWin(), "editor-focus") },
+        {
+          id: "menu-editor-swap",
+          label: titleOf("editor-swap"),
+          click: () => send(getWin(), "editor-swap"),
+        },
+        {
+          id: "menu-editor-focus",
+          label: titleOf("editor-focus"),
+          click: () => send(getWin(), "editor-focus"),
+        },
         { type: "separator" },
         { role: "togglefullscreen" },
         { type: "separator" },
@@ -163,7 +175,11 @@ function buildTemplate(
     {
       label: "Go",
       submenu: [
-        { id: "menu-quick-open", label: "Quick Open", click: () => send(getWin(), "quick-open") },
+        {
+          id: "menu-quick-open",
+          label: titleOf("quick-open"),
+          click: () => send(getWin(), "quick-open"),
+        },
       ],
     },
     {
