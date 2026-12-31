@@ -47,7 +47,7 @@ function main(): number {
   const byKey = wordsIn("src/main/menu.ts", SENT_BY_KEY);
   const named = [...new Set(wordsIn("src/main/menu.ts", NAMED))];
   const heard = wordsIn("src/preload/index.ts", HEARD);
-  checks.check("the list holds 13 words", listed.length === 13, String(listed.length));
+  checks.check("the list holds 14 words", listed.length === 14, String(listed.length));
   checks.check("the list holds each word once", new Set(listed).size === listed.length);
   none("the menu sends no word outside the list", missingFrom(sent, listed));
   none("the menu sends every word in the list", missingFrom(listed, sent));

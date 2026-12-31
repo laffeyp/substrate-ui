@@ -17,6 +17,8 @@ export const MENU_NAMES: Record<Command["menu"], string> = {
   help: "Help",
 };
 
+const KEY_NAMES: Partial<Record<string, string>> = { Escape: "esc", Plus: "+" };
+
 const MODIFIERS: readonly (readonly [string, string])[] = [
   ["Ctrl", "⌃"],
   ["Alt", "⌥"],
@@ -28,7 +30,7 @@ export function keySymbols(accelerator: string): string {
   const held = accelerator.split("+");
   const last = held.pop() ?? "";
   const symbols = MODIFIERS.filter(([name]) => held.includes(name)).map(([, symbol]) => symbol);
-  return symbols.join("") + (last === "Escape" ? "esc" : last);
+  return symbols.join("") + (KEY_NAMES[last] ?? last);
 }
 
 function hasNarrower(command: Command, commands: readonly Command[]): boolean {

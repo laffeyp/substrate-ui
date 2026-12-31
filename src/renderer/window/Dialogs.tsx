@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The window's dialog: the settings, the export of a record, the confirm that ends a named session,
-// or the command palette. src/renderer/window/dialog_state.ts says which one is open.
+// the command palette or the keyboard shortcuts. src/renderer/window/dialog_state.ts says which one
+// is open.
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
 import { cancelButton, cancelDialog, confirmDialog, DialogFrame } from "./DialogFrame";
 import { closeDialog, dialogs, runFromPalette } from "./dialog_state";
+import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { CommandPalette } from "../surface/CommandPalette";
 import { DialogClosedOutcome, PaneDrawnConnection } from "../vocabulary/signals.gen";
@@ -164,6 +166,7 @@ export function Dialogs({
   if (d.open === "settings") return <SettingsDialog defaultFontSize={defaultFontSize} />;
   if (d.open === "end-session") return <EndSessionDialog title={d.title} />;
   if (d.open === "export") return <ExportDialog />;
+  if (d.open === "keyboard-shortcuts") return <KeyboardShortcutsDialog />;
   if (d.open === "command-palette")
     return (
       <CommandPalette

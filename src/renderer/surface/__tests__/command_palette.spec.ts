@@ -21,6 +21,7 @@ void test("an accelerator reads as macOS symbols, the modifiers in the system's 
     ["Alt+A", "⌥A"],
     ["Ctrl+CmdOrCtrl+F", "⌃⌘F"],
     ["CmdOrCtrl+,", "⌘,"],
+    ["CmdOrCtrl+Plus", "⌘+"],
     ["CmdOrCtrl+Shift+[", "⇧⌘["],
     ["Escape", "esc"],
     ["Shift+Escape", "⇧esc"],

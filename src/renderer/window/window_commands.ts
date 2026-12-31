@@ -24,7 +24,7 @@ import {
   ViewChangedCause,
 } from "../vocabulary/signals.gen";
 import { showsPicker, type AppHost } from "./app_state";
-import { openCommandPalette, openSettings } from "./dialog_state";
+import { openCommandPalette, openKeyboardShortcuts, openSettings } from "./dialog_state";
 import { MenuStateSender, menuStateOf } from "./menu_state_sender";
 import { Surface } from "./open_view";
 import type { PaneGrid } from "./pane_grid";
@@ -101,6 +101,7 @@ export class WindowCommands {
     "editor-focus": () => this.inEditor(toggleFocus),
     "quick-open": () => this.inEditor(openQuick),
     settings: openSettings,
+    "keyboard-shortcuts": openKeyboardShortcuts,
     "close-pane": () => this.inEditor(closeInEditor, (paneId) => this.parts.paneGrid.close(paneId)),
     save: () =>
       this.inEditor(requestSave, (paneId) =>

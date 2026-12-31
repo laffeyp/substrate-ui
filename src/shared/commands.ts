@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (C) 2026 Peter Laffey
 // The one list of commands: what each menu command and each action of the window's keys is called,
-// which menu it belongs to, its key and where it applies.
+// which menu it belongs to, its key and where it applies; the keys of Electron's role items in the
+// menu; and the keys that belong to a box rather than the window.
 
 export interface Command {
   id: string;
@@ -263,7 +264,67 @@ export const COMMANDS: readonly Command[] = [
     title: "Keyboard Shortcuts",
     menu: "help",
     accelerator: null,
-    when: "never",
+    when: "always",
   },
   { id: "website", title: "Substrate Website", menu: "help", accelerator: null, when: "always" },
+];
+
+export const ROLE_KEYS: readonly Pick<Command, "menu" | "title" | "accelerator">[] = [
+  { menu: "app", title: "Hide Substrate", accelerator: "CmdOrCtrl+H" },
+  { menu: "app", title: "Hide Others", accelerator: "CmdOrCtrl+Alt+H" },
+  { menu: "app", title: "Quit Substrate", accelerator: "CmdOrCtrl+Q" },
+  { menu: "edit", title: "Cut", accelerator: "CmdOrCtrl+X" },
+  { menu: "edit", title: "Copy", accelerator: "CmdOrCtrl+C" },
+  { menu: "edit", title: "Paste", accelerator: "CmdOrCtrl+V" },
+  { menu: "edit", title: "Paste and Match Style", accelerator: "CmdOrCtrl+Alt+Shift+V" },
+  { menu: "edit", title: "Select All", accelerator: "CmdOrCtrl+A" },
+  { menu: "view", title: "Toggle Full Screen", accelerator: "Ctrl+CmdOrCtrl+F" },
+  { menu: "view", title: "Actual Size", accelerator: "CmdOrCtrl+0" },
+  { menu: "view", title: "Zoom In", accelerator: "CmdOrCtrl+Plus" },
+  { menu: "view", title: "Zoom Out", accelerator: "CmdOrCtrl+-" },
+  { menu: "help", title: "Reload", accelerator: "CmdOrCtrl+R" },
+  { menu: "help", title: "Toggle Developer Tools", accelerator: "CmdOrCtrl+Alt+I" },
+];
+
+export interface BoxKey {
+  group: string;
+  title: string;
+  keys: string;
+}
+
+export const BOX_KEYS: readonly BoxKey[] = [
+  { group: "the input bar", title: "send", keys: "↵" },
+  { group: "the input bar", title: "new line", keys: "⇧↵ · ⌥↵" },
+  { group: "the input bar", title: "complete a slash command", keys: "Tab" },
+  { group: "the input bar", title: "earlier and later message", keys: "↑ ↓" },
+  { group: "the input bar", title: "work the slash list", keys: "↑↓ · ↵ · esc" },
+  { group: "the input bar", title: "remove the last chip, in an empty box", keys: "⌫" },
+  { group: "find in the transcript", title: "next and previous match", keys: "↓ ↑" },
+  { group: "find in the transcript", title: "close", keys: "esc" },
+  { group: "Quick Open", title: "choose / open", keys: "↑↓ · ↵" },
+  { group: "Quick Open", title: "open behind", keys: "⌘↵" },
+  { group: "Quick Open", title: "close", keys: "esc" },
+  { group: "the picker", title: "move / pick", keys: "↑↓←→ · ↵" },
+  { group: "the picker", title: "back", keys: "esc" },
+  { group: "the picker", title: "fill the path", keys: "Tab" },
+  { group: "the picker", title: "opens or folds", keys: "⇧↵ · ⌥↵" },
+  { group: "the session", title: "interrupt in an empty box", keys: "⌃C" },
+  { group: "the code editor", title: "vim keys", keys: "" },
+  { group: "the code editor", title: "nano keys", keys: "" },
+  { group: "find in file", title: "next / previous match", keys: "↵ · ⇧↵" },
+  { group: "find in file", title: "replace this match, in the replace box", keys: "↵" },
+  { group: "find in file", title: "back to the code", keys: "esc" },
+  { group: "the top-bar rename", title: "save", keys: "↵" },
+  { group: "the top-bar rename", title: "cancel", keys: "esc" },
+  { group: "the bytes view", title: "move the caret", keys: "↑↓←→" },
+  { group: "the bytes view", title: "start and end of the row", keys: "Home · End" },
+  { group: "the bytes view", title: "type over a byte", keys: "digits" },
+  { group: "workspace search", title: "next match", keys: "↵" },
+  { group: "workspace search", title: "replace every match", keys: "⇧⌘↵" },
+  { group: "the records page", title: "move / pick", keys: "↑↓ · ↵" },
+  { group: "the records page", title: "opens or folds", keys: "←→ · ⇧↵ · ⌥↵" },
+  { group: "the records page", title: "close", keys: "esc" },
+  { group: "the language view", title: "turns", keys: "↑↓" },
+  { group: "the language view", title: "lanes", keys: "←→" },
+  { group: "the language view", title: "opens the turn in the stream", keys: "↵" },
 ];

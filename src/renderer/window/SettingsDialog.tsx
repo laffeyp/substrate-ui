@@ -44,7 +44,7 @@ const stepper: React.CSSProperties = {
   borderRadius: 4,
   padding: "0 9px",
 };
-const keycap: React.CSSProperties = {
+export const keycap: React.CSSProperties = {
   marginLeft: "auto",
   color: "#9aa0a8",
   background: "#1a1c20",

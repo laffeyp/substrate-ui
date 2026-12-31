@@ -5,7 +5,7 @@
 // Regenerate: python3 scripts/generate/gen_signals.py.
 // tests/scripts/test_signals_generated.py fails when stale.
 
-export const VOCAB_VERSION = "0.93";
+export const VOCAB_VERSION = "0.94";
 
 /** Each temporal rule's window in ms, by its id in temporal_invariants. */
 export const TEMPORAL_WITHIN_MS = { T1: 5000, T2: 15000, T3: 45000, T4: 1000, T5: 10000, T6: 10000 } as const;
@@ -72,6 +72,7 @@ export enum Signal {
   DIALOG_OPENED = "DIALOG_OPENED",
   COMMAND_PALETTE_OPENED = "COMMAND_PALETTE_OPENED",
   COMMAND_PALETTE_RAN = "COMMAND_PALETTE_RAN",
+  KEYBOARD_SHORTCUTS_OPENED = "KEYBOARD_SHORTCUTS_OPENED",
   CONTEXT_MENU_OPENED = "CONTEXT_MENU_OPENED",
   CONTEXT_MENU_CLOSED = "CONTEXT_MENU_CLOSED",
   DIALOG_CLOSED = "DIALOG_CLOSED",
@@ -1082,6 +1083,7 @@ export interface SignalPayloads {
   [Signal.DIALOG_OPENED]: { dialog: string };
   [Signal.COMMAND_PALETTE_OPENED]: Record<string, never>;
   [Signal.COMMAND_PALETTE_RAN]: { id: string };
+  [Signal.KEYBOARD_SHORTCUTS_OPENED]: Record<string, never>;
   [Signal.CONTEXT_MENU_OPENED]: { source: ContextMenuOpenedSource; items: number };
   [Signal.CONTEXT_MENU_CLOSED]: { outcome: ContextMenuClosedOutcome };
   [Signal.DIALOG_CLOSED]: { dialog: string; outcome: DialogClosedOutcome };

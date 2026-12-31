@@ -333,6 +333,12 @@ export const windowGates: GateEntry[] = [
     sets: ["electron"],
   },
   {
+    name: "keyboard_shortcuts",
+    path: "harness/shakeout/keyboard_shortcuts.ts",
+    kind: "gate",
+    sets: ["electron"],
+  },
+  {
     name: "pane_keys",
     path: "harness/shakeout/pane_keys.ts",
     kind: "gate",

@@ -119,6 +119,7 @@ function buildTemplate(
     "toggle-editor": keyed("toggle-editor"),
     "quick-open": keyed("quick-open"),
     settings: keyed("settings"),
+    "keyboard-shortcuts": () => send("keyboard-shortcuts"),
   };
   const own: Partial<Record<string, Click>> = {
     "new-window": () => newWindow(),

@@ -15,6 +15,7 @@ export const MENU_COMMANDS = [
   "editor-focus",
   "quick-open",
   "settings",
+  "keyboard-shortcuts",
 ] as const;
 
 export type MenuCommand = (typeof MENU_COMMANDS)[number];

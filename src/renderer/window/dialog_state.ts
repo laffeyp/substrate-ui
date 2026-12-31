@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Peter Laffey
 // Which dialog the window shows (sprint 214; plan PLAN-2026-11-04-shell-to-react-r5.md, B1).
 //
-// One dialog at a time: settings, the end-session confirm for a named session, or the command
-// palette. App opens them (⌘,, the menu's Settings…, /exit, ⇧⌘P) and reads `dialogOpen()` for the
-// Escape order and the keys it leaves alone while a dialog is up;
-// src/renderer/window/Dialogs.tsx draws them and closes them. The palette takes the cursor, which
-// goes back where it was when the palette closes.
+// One dialog at a time: settings, the end-session confirm for a named session, the command palette
+// or the keyboard shortcuts. App opens them (⌘,, the menu's Settings…, /exit, ⇧⌘P, Help ▸ Keyboard
+// Shortcuts) and reads `dialogOpen()` for the Escape order and the keys it leaves alone while a
+// dialog is up; src/renderer/window/Dialogs.tsx draws them and closes them. The palette and the
+// shortcuts take the cursor, which goes back where it was when they close.
 // The export dialog (19f) is drawn as the old page drew it; nothing in the window opens it, as
 // before. Sprint 216 had dropped it, which a refactor may not do; sprint 334 restored it
 // (BLACKBOARD, 2026-11-05 failure entry).
@@ -28,7 +28,8 @@ export type DialogState =
       paneId: number;
       commands: readonly Command[];
       returnTo: HTMLElement | null;
-    };
+    }
+  | { open: "keyboard-shortcuts"; returnTo: HTMLElement | null };
 
 const KEY = "__substrateDialogs";
 const scope = globalThis as unknown as Record<
@@ -60,13 +61,19 @@ export function openCommandPalette(paneId: number, commands: readonly Command[])
   emit(Signal.COMMAND_PALETTE_OPENED, {}, { pane_id: paneId });
 }
 
+export function openKeyboardShortcuts(): void {
+  if (dialogs.getSnapshot().open === "keyboard-shortcuts") return;
+  open({ open: "keyboard-shortcuts", returnTo: deepActive() });
+  emit(Signal.KEYBOARD_SHORTCUTS_OPENED, {});
+}
+
 export function closeDialog(outcome: DialogClosedOutcome): void {
   const shown = dialogs.getSnapshot();
   const was = shown.open;
   if (was === "settings") clearNote();
   dialogs.set({ open: null });
   if (was !== null) emit(Signal.DIALOG_CLOSED, { dialog: was, outcome });
-  if (shown.open === "command-palette") shown.returnTo?.focus({ preventScroll: true });
+  if ("returnTo" in shown) shown.returnTo?.focus({ preventScroll: true });
 }
 
 export function runFromPalette(id: string): void {

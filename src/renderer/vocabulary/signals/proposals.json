@@ -1978,6 +1978,16 @@
       "rationale": "A run from the palette is a user action, and MENU_COMMAND_SENT does not say the palette asked for it.",
       "ratified": true,
       "ratified_by": "agent-resolved 2026-12-30, sprint 747; grounds: project \u2014 card 747; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
+    },
+    {
+      "id": "P-0.94-KEYBOARD_SHORTCUTS_OPENED",
+      "kind": "NEW_TAG_PROPOSED",
+      "layer": 1,
+      "element": "KEYBOARD_SHORTCUTS_OPENED {}: the Keyboard Shortcuts dialog opened",
+      "source": "PLAN-2026-12-30-menus-and-keys-r2.md MK8; card 748",
+      "rationale": "An opening is a user action, and every user action has a tag (P-0.24-ACTIONS).",
+      "ratified": true,
+      "ratified_by": "agent-resolved 2026-12-30, sprint 748; grounds: project \u2014 card 748; SDD \u2014 hard rule 2 and grammar/PRINCIPLES.md; practice \u2014 n/a"
     }
   ]
 }

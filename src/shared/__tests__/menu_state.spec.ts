@@ -26,6 +26,7 @@ const ALWAYS = [
   "toggle-thinking",
   "website",
   "command-palette",
+  "keyboard-shortcuts",
 ];
 
 const OUTSIDE_EDITOR = [
@@ -57,7 +58,7 @@ const EDITOR = [
 
 const SESSION = ["session-model", "session-thinking", "session-rename", "session-end"];
 const RUNNING = ["interrupt-hard", "interrupt-soft"];
-const NO_ACTION_YET = ["keyboard-shortcuts"];
+const NO_ACTION_YET: string[] = [];
 const PANES = (count: number): string[] =>
   Array.from({ length: count }, (_, at) => `pane-${at + 1}`);
 
