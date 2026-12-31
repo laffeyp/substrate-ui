@@ -102,6 +102,8 @@ card when picked up. Append-only-ish; mark items done/promoted rather than delet
   (`../substrate/tests/_sandbox.py`), the queued containerization requirement for SWE-bench grading,
   and the per-session workspace.
 
+- **[2026-12-30] Sessions named and stored by name.** The Architect: a session needs a step where it is named, and it is stored by that name, not by its generated id ("we need a step where you name your session and it's stored by name and not by like EUID or whatever we're doing now"). A fourth item for the base before delegation and topologies, after the menus and keys, the system prompt and turn hooks, and the two other ways of running a model. Today `/name` renames a session after it opens, and records are kept under `sessions/<session id>/`.
+
 ---
 
 *Append new notes with a date and a one-line context. Promote to a sprint card when worked; mark the
