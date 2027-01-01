@@ -210,3 +210,35 @@ test("the focused pane's language-open tick makes the projection differ", () => 
   };
   assert.strictEqual(sameAppInputs(appInputs(a, 1, panes), appInputs(bumped, 1, panes)), false);
 });
+
+const unboundFirst: PaneRef[] = [
+  { id: 1, unbound: true, driver: null },
+  { id: 2, unbound: true, driver: null },
+];
+
+void test("a new model list for an unbound pane without the focus makes the projection differ", () => {
+  const first = mk({});
+  const second = mk({});
+  const before = appInputs({ 1: first, 2: second }, 2, unboundFirst);
+  const versioned = { 1: mk({ cliVersions: {} }), 2: second };
+  assert.strictEqual(sameAppInputs(before, appInputs(versioned, 2, unboundFirst)), false);
+  const grouped = { 1: mk({ driverGroups: [{ label: "cli", entries: ["codex"] }] }), 2: second };
+  assert.strictEqual(sameAppInputs(before, appInputs(grouped, 2, unboundFirst)), false);
+});
+
+void test("new envelopes in a bound pane without the focus leave the projection equal", () => {
+  const boundFirst: PaneRef[] = [
+    { id: 1, unbound: false, driver: null },
+    { id: 2, unbound: true, driver: null },
+  ];
+  const second = mk({});
+  const earlier = { 1: focused1, 2: second };
+  const later = {
+    1: mk({ sessionId: "s_focused", driver: "claude", rawEnvelopes: envs, envelopesVersion: 7 }),
+    2: second,
+  };
+  assert.strictEqual(
+    sameAppInputs(appInputs(earlier, 2, boundFirst), appInputs(later, 2, boundFirst)),
+    true,
+  );
+});
