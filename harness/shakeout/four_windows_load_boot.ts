@@ -85,7 +85,7 @@ export async function ready(app: ElectronApplication, host: Win, shots: string):
     bw.evaluate((handle) => {
       (
         handle as unknown as { webContents: { send(channel: string, payload: unknown): void } }
-      ).webContents.send("menu:save", null);
+      ).webContents.send("menu:command", "save");
     });
   const shot = async () => {
     await page.screenshot({ path: join(shots, `window-${host.no}-measured.png`) });

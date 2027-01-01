@@ -217,7 +217,7 @@ async function bringUpWindow(
     bw.evaluate((handle) => {
       (
         handle as unknown as { webContents: { send(channel: string, payload: unknown): void } }
-      ).webContents.send("menu:save", null);
+      ).webContents.send("menu:command", "save");
     });
   const roots = [editorWorkspace(`w${no}`), smallWorkspace(`w${no}p2`)];
   const sessions = await Promise.all(

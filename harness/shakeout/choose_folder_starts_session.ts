@@ -99,7 +99,7 @@ async function main(): Promise<void> {
       .first()
       .waitFor({ state: "visible", timeout: 10_000 });
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].webContents.send("menu:open", null);
+      BrowserWindow.getAllWindows()[0].webContents.send("menu:command", "open");
     });
     await win
       .locator('[data-pane="2"] [data-model-half][data-armed="1"]')

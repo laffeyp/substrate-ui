@@ -6,7 +6,7 @@
 // is typed into, unsaved; then, with the code focused, these agree:
 //   lines 2–3 selected, ⌥A: the chip "cart.ts 2–3"; line 1's columns 8–22, ⌥A: "cart.ts 1:8–22"; no
 //   selection, ⌥A: "cart.ts"; lines 2–3 again: still three chips; the buffer unchanged by the four
-//   ⌥A (no character typed); ⌘⇧A in the code: no chip;
+//   ⌥A (no character typed); ⇧⌘A in the code opens Assays and adds no chip;
 //   "look" sent: the record's UserMessage holds the range [2, 3] with the typed line, [1, 8, 1, 22]
 //   with "const total = 1", and the file; the disk holds the typed line (the save before send);
 //   window-1.jsonl: KEY_ROUTED Alt+A → add-selection ×4; EDITOR_CHIP_ADDED range key, range key,
@@ -155,6 +155,9 @@ async function main(): Promise<void> {
     if (JSON.stringify(afterLines) !== JSON.stringify(typedLines))
       throw new Error(`⌥A typed into the code: ${JSON.stringify(afterLines)}`);
     await pressTimes(win, "Meta+Shift+A");
+    await win.locator("[data-editor-view]").first().waitFor({ state: "detached", timeout: 10_000 });
+    await pressTimes(win, "Escape");
+    await win.locator("[data-editor-view]").first().waitFor({ state: "visible", timeout: 10_000 });
     await settled(win);
     if ((await chips(win)).length !== 3)
       throw new Error(`⌘⇧A added a chip: ${JSON.stringify(await chips(win))}`);
@@ -216,7 +219,7 @@ async function main(): Promise<void> {
       throw new Error(`TRANSCRIPT_CHIPS_DRAWN ${JSON.stringify(drawn)}`);
     const booted = bootedPayload(launch.state);
     console.log(
-      `editor_selection_chips: ok — ⌥A: "cart.ts 2–3", "cart.ts 1:8–22", "cart.ts", the range again one chip, nothing typed; ⌘⇧A no chip; "look" carried the typed line, "const total = 1" and the file; the disk saved first; KEY_ROUTED Alt+A add-selection ×4; EDITOR_CHIP_ADDED range, range, file by key; TRANSCRIPT_CHIPS_DRAWN 3/0; packaged=${String(booted.packaged)}; screenshot ${shot}`,
+      `editor_selection_chips: ok — ⌥A: "cart.ts 2–3", "cart.ts 1:8–22", "cart.ts", the range again one chip, nothing typed; ⇧⌘A opened Assays, no chip; "look" carried the typed line, "const total = 1" and the file; the disk saved first; KEY_ROUTED Alt+A add-selection ×4; EDITOR_CHIP_ADDED range, range, file by key; TRANSCRIPT_CHIPS_DRAWN 3/0; packaged=${String(booted.packaged)}; screenshot ${shot}`,
     );
     status = 0;
   } catch (e) {

@@ -110,7 +110,7 @@ async function adopt(
     bw.evaluate((handle) => {
       (
         handle as unknown as { webContents: { send(channel: string, payload: unknown): void } }
-      ).webContents.send("menu:save", null);
+      ).webContents.send("menu:command", "save");
     });
   return { no, page, ctx: { win: page, net, steps, save, no }, sessions: [], extra: null };
 }
