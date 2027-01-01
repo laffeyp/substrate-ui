@@ -2831,3 +2831,9 @@ Two mount divs land in `web/reveal.html`: `<div id="vm-transcript-mount">` insid
   - 747 `16cde937`: the command palette, ⇧⌘P.
   - 748: Help ▸ Keyboard Shortcuts lists every key, grouped by menu.
   - Vocabulary 0.90–0.94. Every other key is unchanged.
+- **2026-12-31 user** — The system prompt and turn hook work changes nothing but what the Architect said: where the text comes from and how it is put in. Nothing about how Substrate or the programs run changes. Research r2 section 3.1's add-to flags for Claude Code, Codex and Grok Build are struck (`process/planning/2026-12-31-system-prompt-and-turn-hooks/RESEARCH-2026-12-31-system-prompt-and-turn-hooks-r2.md`). Red alert: work stops here.
+- **2026-12-31 surfaced** — Failure, stopped by the Architect.
+  - The agent added work not asked for: research r2 section 3.1 names each program's add-to flag, which changes how Claude Code, Codex and Grok Build are started; the agent then began carrying it into the plan.
+  - The agent worked from documents and code instead of the Architect's words: it read `process/planning/2026-12-02-substrate-ui-refactor/RESEARCH-2026-12-02-refactor-breakdown-workflow.md` and reported it as the form for this plan, then read the launch code and designed from it.
+  - The agent misstated the project twice: first in terms of the old prompt code, then as one part of the pass-6 refactor.
+  - No code was changed and no plan was written.
