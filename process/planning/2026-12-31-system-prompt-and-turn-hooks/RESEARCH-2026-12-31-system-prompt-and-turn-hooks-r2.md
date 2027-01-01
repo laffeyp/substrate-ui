@@ -1,0 +1,54 @@
+# RESEARCH: the system prompt and the turn hook
+
+*2026-12-31, round 2. Supersedes round 1 (`superseded/`), which described the providers through Substrate's own guidance bundles. Three parts: how these systems work, what Substrate has now, and the work.*
+
+## 1. How these systems work
+
+A model call carries two kinds of standing text beside the conversation:
+
+- **The system prompt**: text sent once, before the conversation, that holds for the whole session.
+- **The turn hook**: text added with each message the user sends, every turn. Claude Code, Codex and Grok Build call the moment `UserPromptSubmit`.
+
+Each provider keeps both as plain text on the machine, and lets a caller add to or replace its own system prompt.
+
+### Claude Code
+
+- **Its own system prompt** is built in and not published (code.claude.com/docs/en/settings.md line 122). `--system-prompt "<text>"` replaces it; `--append-system-prompt "<text>"` and `--append-system-prompt-file <file>` add to its end (cli-reference.md).
+- **System prompt text kept on the machine**: `~/.claude/CLAUDE.md`, the user's instructions, loaded into every session (memory.md lines 61-72); each output style in `~/.claude/output-styles/*.md`, "a set of instructions that sets Claude's role, tone, and response format for every response in a session", its body below the front matter (output-styles.md lines 13-16, 134-150).
+- **Turn hook**: `UserPromptSubmit` hooks in `~/.claude/settings.json`. A hook is a command; the text it prints (`additionalContext`, or plain stdout) is added to the turn as a system reminder, up to 10,000 characters (hooks.md lines 32, 43, 1189, 1277).
+
+### Codex
+
+- **Its own system prompt** is built in. `model_instructions_file` in `~/.codex/config.toml` replaces it; `developer_instructions` adds to it (learn.chatgpt.com/docs/config-file/config-reference.md lines 334-360).
+- **System prompt text kept on the machine**: `~/.codex/AGENTS.override.md`, else `~/.codex/AGENTS.md`, loaded into every run (learn.chatgpt.com/docs/guides/agents-md); the file `model_instructions_file` names; the `developer_instructions` text.
+- **Turn hook**: `UserPromptSubmit` hooks in `~/.codex/hooks.json` (`$CODEX_HOME/hooks.json`) or `[hooks]` in `~/.codex/config.toml`; "plain text on stdout is added as extra developer context", as is `additionalContext` (learn.chatgpt.com/docs/hooks.md lines 33-40, 1025-1050).
+
+### Grok Build
+
+- **Its own system prompt** is built in. `--system-prompt-override` replaces it; `--rules "<text>"` adds to it (docs.grok.com/build/features/project-rules.md, Session rules).
+- **System prompt text kept on the machine**: `*.md` in `~/.grok/`, the global rules loaded into every session (project-rules.md, Discovery).
+- **Turn hook**: none that adds text. Its `UserPromptSubmit` hooks (`~/.grok/hooks/*.json`) can block a prompt; their output "is not added to the model's context" (docs.grok.com/build/features/hooks.md lines 11, 69).
+
+### Ollama
+
+- **System prompt**: the `system` message of the request; a model may carry its own in its Modelfile's `SYSTEM` line (`ollama show <model> --modelfile`).
+- **Turn hook**: none; the caller writes every user message.
+
+## 2. What Substrate has now
+
+Substrate sends both kinds of text, assembled from several pieces:
+
+- **System prompt**: a role text (`topologies/session/prompt_assembly/role_prompts/default.md`); a "guidance bundle" chosen by model size (`prompt_assembly/guidance_bundles/shipped/`: `harness`, `standard-low`, `standard-medium`, `standard`), each contributing a `style.md` and a `methodology.md`, `standard` about 17 KB and begun "as a copy of one operator's Claude Code setup"; one fixed sentence each for length, tone and handoff (`session_vocabulary/controls.py`); and the environment, memory index, tool list and skills.
+- **Turn hook**: the same bundle's `per-turn.md`, one line, placed beside each user message (`prompt_assembly/model_prompt.py` `head_block`).
+- The person picks guidance, length, tone and handoff on the picker's third page; none of it can be empty, and none of it can be written or imported there.
+- For Claude Code, Codex and Grok Build, all of it reaches the model inside the prompt Substrate writes to the program, on top of the program's own system prompt.
+
+## 3. The work
+
+1. **Enter a system prompt and a turn hook.** The picker's third page has two text areas, the system prompt and the turn hook. A person writes or pastes text into either and saves it under a name; a session uses the saved system prompt and the saved turn hook picked for it, none by default. Sent as section 1 shows: the system prompt through each program's add-to flag (`--append-system-prompt`, `developer_instructions`, `--rules`) or Ollama's `system` message; the turn hook beside each message Substrate sends.
+2. **Import them from the providers.** Substrate lists the text section 1 names on this machine — `~/.claude/CLAUDE.md`, `~/.claude/output-styles/*.md`, the fixed text of `UserPromptSubmit` hooks in `~/.claude/settings.json` and `~/.codex/hooks.json`, `~/.codex/AGENTS.md`, `~/.grok/*.md`, a model's Modelfile `SYSTEM` — and puts the chosen one into the matching text area to be saved.
+3. **Refactor Substrate's prompt code into these two.** The guidance bundles, guidance levels and the length, tone and handoff sentences are replaced by the saved system prompt and turn hook; their existing texts can be kept as saved prompts.
+
+## Sources
+
+Read 2026-12-31: code.claude.com/docs/en `memory.md`, `output-styles.md`, `hooks.md`, `cli-reference.md`, `settings.md`; learn.chatgpt.com/docs `guides/agents-md`, `config-file/config-reference.md`, `hooks.md`; docs.grok.com/build `features/project-rules.md`, `features/hooks.md`.
